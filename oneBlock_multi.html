@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>One Block — МініКрафт</title>
+<style>
+body{margin:0;overflow:hidden;background:#87CEEB;font-family:Arial;}
+canvas{display:block;cursor:crosshair;}
+#ui{position:fixed;top:10px;left:10px;background:#0008;color:white;padding:8px;border-radius:8px;z-index:100;min-width:160px;}
+#inv{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(10,40px);gap:4px;z-index:100;}
+#craft{position:fixed;right:20px;top:120px;display:grid;grid-template-columns:repeat(3,40px);gap:4px;z-index:100;}
+.slot{width:40px;height:40px;border:2px solid white;background:#0008;color:white;display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;}
+.sel{border:2px solid yellow;}
+#btn{position:fixed;right:20px;top:280px;z-index:100;padding:8px 14px;font-size:14px;cursor:pointer;}
+#menu{position:fixed;inset:0;background:#111;color:white;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;z-index:9999;}
+button{padding:10px 20px;font-size:18px;cursor:pointer;}
+#bagSlot{position:fixed;bottom:10px;left:420px;width:40px;height:40px;border:2px solid white;background:#0008;color:white;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;}
+.extraSlot{position:fixed;width:40px;height:40px;border:2px solid white;background:#0008;color:white;display:none;align-items:center;justify-content:center;font-size:20px;}
+
+/* PHASE BANNER */
+#phaseBanner{
+    position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+    background:rgba(0,0,0,0.85);color:white;
+    padding:20px 40px;border-radius:16px;
+    font-size:28px;font-weight:bold;text-align:center;
+    z-index:5000;display:none;
+    border:2px solid gold;
+    box-shadow:0 0 40px gold;
+}
+
+/* PHASE HUD */
+#phaseHud{
+    position:fixed;top:10px;right:10px;
+    background:#0009;color:white;
+    padding:10px 16px;border-radius:10px;
+    z-index:200;font-size:13px;text-align:right;
+    border:1px solid #ffffff33;
+}
+#phaseBar{
+    width:140px;height:8px;background:#333;border-radius:4px;margin-top:4px;
+}
+#phaseBarFill{
+    height:8px;border-radius:4px;background:linear-gradient(90deg,#4af,#f4a);
+    transition:width 0.3s;
+}
+
+/* ONE BLOCK CLICK PROGRESS */
+#blockHitBar{
+    position:fixed;bottom:60px;left:50%;transform:translateX(-50%);
+    width:120px;height:10px;background:#0005;border-radius:5px;
+    display:none;z-index:300;border:1px solid #fff4;
+}
+#blockHitFill{
+    height:10px;border-radius:5px;
+    background:linear-gradient(90deg,#f80,#ff0);
+    width:0%;transition:width 0.05s;
+}
+
+/* CHAT */
+#chatBox{position:fixed;bottom:60px;left:10px;width:280px;z-index:300;}
+#chatMessages{background:#0009;border:1px solid #ffffff22;border-radius:6px 6px 0 0;padding:8px;max-height:160px;overflow-y:auto;font-size:12px;color:white;display:flex;flex-direction:column;gap:3px;}
+#chatMessages::-webkit-scrollbar{width:4px;}
+#chatMessages::-webkit-scrollbar-thumb{background:#ffffff33;border-radius:2px;}
+#chatInputRow{display:flex;gap:0;}
+#chatInput{flex:1;background:#0009;border:1px solid #ffffff33;border-top:none;border-radius:0 0 0 6px;color:white;padding:6px 8px;font-size:12px;outline:none;}
+#chatInput::placeholder{color:#ffffff55;}
+#chatSendBtn{background:#2a4a7a;border:1px solid #4a7aaa;border-top:none;color:white;border-radius:0 0 6px 0;padding:6px 10px;cursor:pointer;font-size:12px;}
+.chatMsg{line-height:1.4;}
+.chatSys{color:#ffcc44;font-style:italic;}
+/* OTHER PLAYERS */
+.otherPlayerName{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:10px;color:white;white-space:nowrap;text-shadow:0 0 4px #000,0 0 4px #000;}
+/* CONNECTION STATUS */
+#connStatus{position:fixed;top:10px;right:10px;background:#0009;border:1px solid #ffffff22;border-radius:6px;padding:6px 12px;font-size:12px;color:#aaa;z-index:300;display:none;}
+#connStatus.online{color:#44ff88;border-color:#44ff8844;}
+#connStatus.offline{color:#ff8844;border-color:#ff884444;}
+/* PLAYERS HUD */
+#playersHud{position:fixed;top:160px;left:10px;background:#0008;border:1px solid #ffffff22;border-radius:6px;padding:8px;z-index:200;font-size:11px;color:white;min-width:140px;display:none;}
+/* ROOM LIST */
+.roomItem{padding:10px 14px;border-bottom:1px solid #333;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:background 0.1s;color:white;font-size:13px;}
+.roomItem:hover{background:#2a2a3a;}
+.roomCount{font-size:11px;color:#888;}
+
+/* ADMIN */position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.75);backdrop-filter:blur(4px);align-items:center;justify-content:center;}
+#adminBox{background:linear-gradient(135deg,#1a0a2e,#0d1b2a);border:2px solid #7b2fff;border-radius:16px;padding:28px 36px;color:white;min-width:340px;box-shadow:0 0 40px #7b2fff88;font-family:Arial;position:relative;}
+#adminBox h2{margin:0 0 6px;font-size:22px;color:#c77dff;text-align:center;letter-spacing:2px;text-transform:uppercase;}
+#adminBox .subtitle{text-align:center;font-size:11px;color:#7b2fff;margin-bottom:20px;letter-spacing:1px;}
+.adminSection{font-size:13px;color:#aaa;margin:14px 0 6px;text-transform:uppercase;letter-spacing:1px;}
+.adminRow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+.aBtn{padding:8px 14px;font-size:13px;cursor:pointer;background:#2a0a4a;border:1px solid #7b2fff;color:#e0aaff;border-radius:8px;transition:all 0.15s;}
+.aBtn:hover{background:#7b2fff;color:white;}
+#adminClose{position:absolute;top:12px;right:16px;background:none;border:none;color:#c77dff;font-size:20px;cursor:pointer;}
+#adminMsg{text-align:center;font-size:12px;color:#c77dff;min-height:18px;margin-top:10px;transition:opacity 0.3s;}
+</style>
+</head>
+<body>
+
+<div id="menu">
+    <h1>🟦 One Block</h1>
+    <p style="color:#aaa;font-size:14px;text-align:center">Один блок. Копай. Виживай. Розвивайся.</p>
+
+    <!-- НІКНЕЙМ -->
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:300px;">
+        <input id="nickInput" maxlength="20" placeholder="Твій нікнейм..." style="width:100%;padding:10px;font-size:16px;border-radius:6px;border:2px solid #555;background:#222;color:white;text-align:center;box-sizing:border-box;"/>
+    </div>
+
+    <!-- РЕЖИМИ -->
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:320px;">
+        <button id="offlineBtn" style="flex:1;background:#2a4a2a;border:2px solid #4a8a4a;color:#aaffaa;">🌲 Офлайн</button>
+        <button id="createBtn" style="flex:1;background:#2a2a4a;border:2px solid #4a4a8a;color:#aaaaff;">➕ Створити сервер</button>
+    </div>
+
+    <!-- НАЗВА НОВОГО СЕРВЕРА (прихована) -->
+    <div id="createBox" style="display:none;flex-direction:column;align-items:center;gap:8px;width:300px;">
+        <input id="serverNameInput" maxlength="30" placeholder="Назва сервера..." style="width:100%;padding:10px;font-size:15px;border-radius:6px;border:2px solid #4a4a8a;background:#1a1a2a;color:white;text-align:center;box-sizing:border-box;"/>
+        <button id="createConfirmBtn" style="background:#3a3a8a;border:2px solid #6a6aff;color:white;width:100%;">🚀 Запустити</button>
+    </div>
+
+    <!-- СПИСОК СЕРВЕРІВ -->
+    <div style="width:320px;">
+        <div style="color:#888;font-size:13px;margin-bottom:6px;text-align:center;">— або приєднайся до сервера —</div>
+        <div id="roomList" style="background:#1a1a1a;border:1px solid #333;border-radius:8px;max-height:200px;overflow-y:auto;min-height:48px;">
+            <div id="roomListEmpty" style="color:#555;text-align:center;padding:16px;font-size:13px;">Немає активних серверів</div>
+        </div>
+        <button id="refreshBtn" style="width:100%;margin-top:6px;background:#222;border:1px solid #444;color:#888;font-size:13px;padding:6px;">🔄 Оновити список</button>
+    </div>
+
+    <button id="instBtn" style="background:#333;border:1px solid #555;color:#aaa;font-size:14px;padding:8px 20px;">📜 Як грати</button>
+
+    <div id="menuError" style="color:#ff6666;font-size:13px;min-height:18px;"></div>
+</div>
+
+<canvas id="c"></canvas>
+
+<div id="connStatus">🌐 Онлайн</div>
+
+<div id="playersHud"></div>
+
+<div id="chatBox" style="display:none;">
+    <div id="chatMessages"></div>
+    <div id="chatInputRow">
+        <input id="chatInput" placeholder="Написати в чат... (Enter)" maxlength="200"/>
+        <button id="chatSendBtn">➤</button>
+    </div>
+</div>
+
+<div id="ui">
+    ❤️ HP: <span id="hp">100</span><br>
+    🍗 Їжа: <span id="hunger">100</span><br>
+    🟡 Тотеми: <span id="totems">3</span><br>
+    📅 День: <span id="day">1</span><br>
+    ⛏️ Копань: <span id="mined">0</span><br>
+    <span id="pickaxeInfo" style="font-size:11px;color:#aaa;margin-top:4px;"></span>
+</div>
+
+<div id="phaseHud">
+    <div id="phaseName">🌱 Фаза 1: Початок</div>
+    <div id="phaseBar"><div id="phaseBarFill" style="width:0%"></div></div>
+    <div id="phaseNext" style="font-size:11px;color:#aaa;margin-top:2px">до фази 2: 20</div>
+</div>
+
+<div id="phaseBanner"></div>
+
+<div id="blockHitBar"><div id="blockHitFill"></div></div>
+
+<div id="inv"></div>
+<div id="craft"></div>
+<button id="btn">CRAFT</button>
+<div id="bagSlot">🎒</div>
+
+<!-- ADMIN PANEL -->
+<div id="adminPanel">
+  <div id="adminBox">
+    <button id="adminClose">✕</button>
+    <h2>⚡ Admin Panel</h2>
+    <div class="subtitle">Ctrl + Shift + S</div>
+    <div class="adminSection">🎒 Предмети</div>
+    <div class="adminRow">
+      <button class="aBtn" onclick="adminGive('rybnit',10)">🟥 Рибніт ×10</button>
+      <button class="aBtn" onclick="adminGive('fionit',10)">🟪 Фіоніт ×10</button>
+      <button class="aBtn" onclick="adminGive('tree',20)">🪵 Дерево ×20</button>
+      <button class="aBtn" onclick="adminGive('coal',20)">⬛ Вугілля ×20</button>
+      <button class="aBtn" onclick="adminGive('bread',10)">🍞 Хліб ×10</button>
+      <button class="aBtn" onclick="adminGiveTotem(5)">🟡 Тотем ×5</button>
+    </div>
+    <div class="adminSection">⛏️ One Block</div>
+    <div class="adminRow">
+      <button class="aBtn" onclick="minedCount+=100;updatePhase();adminMsg('⛏️ +100 копань')">+100 копань</button>
+      <button class="aBtn" onclick="minedCount+=500;updatePhase();adminMsg('⛏️ +500 копань')">+500 копань</button>
+      <button class="aBtn" onclick="setPhase(currentPhase+1);adminMsg('⏭️ Наступна фаза')">Наступна фаза</button>
+    </div>
+    <div class="adminSection">🛡️ Безсмертя</div>
+    <div class="adminRow">
+      <button class="aBtn" onclick="adminImmortal(30)">30 сек</button>
+      <button class="aBtn" onclick="adminImmortal(60)">1 хв</button>
+      <button class="aBtn" id="immToggleBtn" onclick="adminImmortalToggle()">∞ ВКЛ</button>
+    </div>
+    <div class="adminSection">✈️ Політ</div>
+    <div class="adminRow">
+      <button class="aBtn" onclick="adminFlight(30)">30 сек</button>
+      <button class="aBtn" id="flightToggleBtn" onclick="adminFlightToggle()">∞ ВКЛ</button>
+    </div>
+    <div id="adminMsg"></div>
+  </div>
+</div>
+
+<script>
+
+/* CANVAS */
+const c=document.getElementById("c");
+const ctx=c.getContext("2d");
+function resize(){c.width=innerWidth;c.height=innerHeight;}
+resize();
+addEventListener("resize",resize);
+
+const T=32;
+
+/* ── ONE BLOCK PHASES ──
+   Кожна фаза має свій пул дропів і відповідний блок
+   Перехід кожні N копань                           */
+const PHASES=[
+    {
+        name:"🌱 Початок",  color:"#228B22",  blockColor:"#228B22", blockName:"Трава",
+        threshold:20,
+        drops:["dirt","dirt","dirt","grass","grass","tree","tree","wheat","wheat","apple","stone","sapling","sapling"],
+        zombieChance:0
+    },
+    {
+        name:"🪨 Камінь",   color:"#808080",  blockColor:"#808080", blockName:"Камінь",
+        threshold:60,
+        drops:["stone","stone","stone","coal","coal","coal","dirt","tree","fionit","iron"],
+        zombieChance:0.05
+    },
+    {
+        name:"⬛ Вугілля",  color:"#222222",  blockColor:"#222222", blockName:"Вугільна руда",
+        threshold:120,
+        drops:["coal","coal","coal","stone","fionit","fionit","iron","iron","seria"],
+        zombieChance:0.08
+    },
+    {
+        name:"🟪 Фіоніт",   color:"#8B00FF",  blockColor:"#8B00FF", blockName:"Фіонітова руда",
+        threshold:200,
+        drops:["fionit","fionit","fionit","seria","seria","coal","stone","tree"],
+        zombieChance:0.12
+    },
+    {
+        name:"🏜️ Пустеля",  color:"#F4D03F",  blockColor:"#F4D03F", blockName:"Пісок",
+        threshold:320,
+        drops:["sand","sand","sandstone","sandstone","coal","fionit","seria","cactus","palm"],
+        zombieChance:0.1
+    },
+    {
+        name:"🟥 Рибніт",   color:"#CC0000",  blockColor:"#CC0000", blockName:"Рибнітова руда",
+        threshold:500,
+        drops:["rybnit","rybnit","rybnit","fionit","seria","seria","coal"],
+        zombieChance:0.18
+    },
+    {
+        name:"🌊 Океан",    color:"#1E8CFF",  blockColor:"#1E8CFF", blockName:"Вода",
+        threshold:700,
+        drops:["water","sand","sand","rybnit","fionit","fionit","seria","coal"],
+        zombieChance:0.08
+    },
+    {
+        name:"🌋 Нетер",    color:"#8B0000",  blockColor:"#8B0000", blockName:"Неракова руда",
+        threshold:1000,
+        drops:["rybnit","rybnit","rybnit","fionit","seria","seria","coal","stone"],
+        zombieChance:0.25
+    },
+    {
+        name:"👑 Кінець",   color:"#1a0033",  blockColor:"#9B59B6", blockName:"Ендер блок",
+        threshold:Infinity,
+        drops:["rybnit","rybnit","fionit","fionit","seria","seria","coal"],
+        zombieChance:0.3
+    },
+];
+
+let currentPhase=0;
+let minedCount=0;
+
+// ONE BLOCK — позиція в світі
+// Блок висить у повітрі посередині, гравець стоїть на ньому
+const OB_X=50; // tile x
+const OB_Y=50; // tile y — буде опорою для гравця
+
+// Простий "світ" — лише платформи з накопаних блоків (гравець може їх класти)
+// Формат: {x,y} set
+let placedBlocks={};
+function blockKey(x,y){return x+","+y;}
+function setBlock(x,y,type){placedBlocks[blockKey(x,y)]=type;}
+function getBlock(x,y){return placedBlocks[blockKey(x,y)]||null;}
+function removeBlock(x,y){delete placedBlocks[blockKey(x,y)];}
+
+// One Block спочатку існує
+setBlock(OB_X,OB_Y,"grass");
+// Нижній НЕЗЛАМНИЙ блок — підлога
+setBlock(OB_X,OB_Y+1,"bedrock");
+// Також додаємо невелику платформу навколо щоб зручніше стояти
+setBlock(OB_X-1,OB_Y,"grass");
+setBlock(OB_X+1,OB_Y,"grass");
+
+// Стан One Block
+let obHP=100;       // поточне HP блоку (0-100)
+let obMax=100;
+let obRespawnTimer=0; // кадри до відновлення
+
+/* PLAYER */
+let player={x:OB_X*T+T/2-15, y:(OB_Y-2)*T, vx:0,vy:0,w:30,h:40,hp:100,hunger:100,totems:3};
+let immortal=false,immortalTime=0;
+let inWater=false;
+
+/* CAMERA */
+let camX=0,camY=0;
+
+/* CHESTS */
+let chests={};
+function getChestKey(bx,by){return bx+","+by;}
+function getChestItems(bx,by){
+    let key=getChestKey(bx,by);
+    if(!chests[key])chests[key]={items:new Array(27).fill(null)};
+    return chests[key].items;
+}
+
+/* INVENTORY */
+let inv=new Array(20).fill(null);
+let sel=0;
+
+const damage={seria_knife:35,fionit_knife:60,rybnit_knife:100};
+const icons={
+    grass:"🟩",dirt:"🟫",stone:"🪨",wheat:"🌾",bread:"🍞",tree:"🪵",
+    coal:"⬛️",fionit:"🟪",rybnit:"🟥",seria:"❓",plank:"🟨",apple:"🍎",
+    sand:"🟡",sandstone:"🟧",cactus:"🌵",palm:"🌴",water:"💧",iron:"🔩",sapling:"🌱",leaves:"🍃",
+    fionit_Pickaxe:"⛏️",seria_Pickaxe:"⛏️",rybnit_Pickaxe:"⛏️",iron_Pickaxe:"⛏️",
+    seria_knife:"🟥🔪",fionit_knife:"🟪🔪",rybnit_knife:"🔪"
+};
+
+function addItem(name){
+    for(let i=0;i<inv.length;i++){
+        if(inv[i]&&inv[i].name==name&&inv[i].count<99){inv[i].count++;drawInv();return;}
+    }
+    for(let i=0;i<inv.length;i++){
+        if(!inv[i]){inv[i]={name,count:1};drawInv();return;}
+    }
+}
+
+const invDiv=document.getElementById("inv");
+function drawInv(){
+    invDiv.innerHTML="";
+    for(let i=0;i<10;i++){
+        let d=document.createElement("div");
+        d.className="slot"+(i==sel?" sel":"");
+        if(inv[i]) d.textContent=(icons[inv[i].name]||"📦")+" "+inv[i].count;
+        invDiv.appendChild(d);
+    }
+    // Показуємо інфо про кірку
+    let item=inv[sel];
+    let info="";
+    if(item){
+        let speed=pickaxeSpeeds[item.name];
+        if(speed){
+            info=`⚡ ${item.name}: +${speed}% швидк.`;
+        } else {
+            info=`📦 ${item.name}`;
+        }
+    }
+    document.getElementById("pickaxeInfo").textContent=info;
+}
+drawInv();
+
+/* CRAFT */
+let craft=new Array(9).fill(null);
+const craftDiv=document.getElementById("craft");
+function drawCraft(){
+    craftDiv.innerHTML="";
+    for(let i=0;i<9;i++){
+        let d=document.createElement("div");
+        d.className="slot";
+        if(craft[i]) d.textContent=icons[craft[i]]||"📦";
+        d.onclick=()=>{
+            if(inv[sel]){craft[i]=inv[sel].name;inv[sel].count--;if(inv[sel].count<=0)inv[sel]=null;}
+            else if(craft[i]){addItem(craft[i]);craft[i]=null;}
+            drawInv();drawCraft();
+        };
+        craftDiv.appendChild(d);
+    }
+}
+drawCraft();
+
+const recipes=[
+    {in:{plank:8},out:"chest"},
+    {in:{wheat:3},out:"bread"},
+    {in:{fionit:3,tree:2},out:"fionit_Pickaxe"},
+    {in:{seria:3,tree:2},out:"seria_Pickaxe"},
+    {in:{rybnit:3,tree:2},out:"rybnit_Pickaxe"},
+    {in:{iron:3,tree:2},out:"iron_Pickaxe"},
+    {in:{rybnit:2,tree:1},out:"rybnit_knife"},
+    {in:{seria:2,tree:1},out:"seria_knife"},
+    {in:{fionit:2,tree:1},out:"fionit_knife"},
+    {in:{tree:1},out:"plank"},
+    {in:{palm:1},out:"plank"},
+];
+document.getElementById("btn").onclick=()=>{
+    for(let r of recipes){
+        let ok=true;
+        for(let item in r.in) if(craft.filter(i=>i==item).length<r.in[item]) ok=false;
+        if(ok){
+            if(r.out=="plank") for(let i=0;i<4;i++) addItem("plank");
+            else addItem(r.out);
+            for(let item in r.in){
+                let need=r.in[item];
+                for(let i=0;i<9;i++) if(craft[i]==item&&need>0){craft[i]=null;need--;}
+            }
+            drawCraft();return;
+        }
+    }
+    alert("Нема рецепта 😢");
+};
+
+/* INPUT */
+let keys={};
+addEventListener("keydown",e=>{
+    keys[e.key]=true;
+    if(+e.key>=1&&+e.key<=9){sel=+e.key-1;drawInv();}
+    if(e.key==="Backspace"){e.preventDefault();if(inv[sel]){inv[sel].count--;if(inv[sel].count<=0)inv[sel]=null;drawInv();}}
+});
+addEventListener("keyup",e=>{keys[e.key]=false;});
+addEventListener("wheel",e=>{
+    sel+=e.deltaY>0?1:-1;
+    if(sel>19)sel=0;if(sel<0)sel=19;drawInv();
+});
+
+/* COLLISION — лише розміщені блоки */
+function solid(wx,wy){
+    let bx=Math.floor(wx/T),by=Math.floor(wy/T);
+    let t=getBlock(bx,by);
+    if(!t)return false;
+    if(t==="water"||t==="sapling")return false;
+    return t;
+}
+
+/* BACKPACK */
+let backpack=new Array(11).fill(null);
+let openedBag=false;
+let extraSlots=[];
+for(let i=0;i<11;i++){
+    let slot=document.createElement("div");
+    slot.className="extraSlot";
+    slot.style.left=(420+i*44)+"px";
+    slot.style.bottom="60px";
+    document.body.appendChild(slot);
+    extraSlots.push(slot);
+    slot.onclick=()=>{
+        if(inv[sel]&&!backpack[i]){backpack[i]=inv[sel];inv[sel]=null;}
+        else if(backpack[i]&&!inv[sel]){inv[sel]=backpack[i];backpack[i]=null;}
+        updateBag();drawInv();
+    };
+}
+function updateBag(){
+    for(let i=0;i<11;i++){
+        extraSlots[i].style.display=openedBag?"flex":"none";
+        let item=backpack[i];
+        extraSlots[i].innerText=item?(icons[item.name]||"📦"):"";
+    }
+}
+document.getElementById("bagSlot").onclick=()=>{openedBag=!openedBag;updateBag();};
+
+/* ZOMBIES */
+let zombies=[];
+let time=0,day=1;
+
+function spawnZombie(){
+    const ph=PHASES[currentPhase];
+    if(Math.random()<ph.zombieChance){
+        let side=Math.random()<0.5?-1:1;
+        zombies.push({
+            x:player.x+side*(200+Math.random()*200),
+            y:(OB_Y-3)*T,
+            w:28,h:40,vx:0,vy:0,hp:100
+        });
+    }
+}
+setInterval(()=>{if(time>300&&zombies.length<8)spawnZombie();},6000);
+
+function updateZombies(){
+    for(let z of zombies){
+        let dx=player.x-z.x;
+        if(Math.abs(dx)>5)z.vx=dx>0?1.5:-1.5;else z.vx=0;
+        z.vy+=0.5;if(z.vy>10)z.vy=10;
+        let nx=z.x+z.vx;
+        if(!solid(nx,z.y+z.h)&&!solid(nx+z.w,z.y+z.h)||solid(nx,z.y+z.h)||solid(nx+z.w,z.y+z.h)){
+            if(solid(nx,z.y+z.h)||solid(nx+z.w,z.y+z.h)) z.x=nx;
+        } else z.x=nx;
+        let ny=z.y+z.vy;
+        if(z.vy>0){
+            if(!solid(z.x+4,ny+z.h)&&!solid(z.x+z.w-4,ny+z.h))z.y=ny;
+            else{z.vy=0;z.y=Math.floor((ny+z.h)/T)*T-z.h;}
+        } else if(z.vy<0){
+            if(!solid(z.x+4,ny)&&!solid(z.x+z.w-4,ny))z.y=ny;
+            else z.vy=0;
+        }
+        if(Math.abs(player.x-z.x)<30&&Math.abs(player.y-z.y)<40)
+            if(!immortal)player.hp-=0.05;
+    }
+    zombies=zombies.filter(z=>z.hp>0);
+}
+
+/* WINGS */
+let wingsActive=false,wingsTime=0,wingsFade=0,wingsFlap=0;
+let totemFlash=0;
+
+/* PHASE SYSTEM */
+function updatePhase(){
+    document.getElementById("mined").textContent=minedCount;
+    const ph=PHASES[currentPhase];
+    const next=PHASES[currentPhase+1];
+    const prev=currentPhase>0?PHASES[currentPhase-1].threshold:0;
+    const range=ph.threshold-prev;
+    const progress=Math.min(1,(minedCount-prev)/range);
+    document.getElementById("phaseBarFill").style.width=(progress*100)+"%";
+    document.getElementById("phaseName").textContent=ph.name;
+    if(next&&next.threshold!==Infinity){
+        document.getElementById("phaseNext").textContent=`до фази ${currentPhase+2}: ${ph.threshold-minedCount}`;
+    } else {
+        document.getElementById("phaseNext").textContent="🏆 Максимальна фаза!";
+    }
+    // Перехід
+    if(currentPhase<PHASES.length-1&&minedCount>=PHASES[currentPhase].threshold){
+        setPhase(currentPhase+1);
+    }
+}
+
+let bannerTimer=0;
+function setPhase(n){
+    if(n>=PHASES.length)return;
+    currentPhase=n;
+    const ph=PHASES[n];
+    // Показуємо банер
+    const banner=document.getElementById("phaseBanner");
+    banner.innerHTML=`🎉 Нова фаза!<br><span style="font-size:20px">${ph.name}</span><br><span style="font-size:14px;color:#aaa">Блок: ${ph.blockName}</span>`;
+    banner.style.display="block";
+    bannerTimer=180;
+    
+    /* ГАРАНТОВАНИЙ СУНДУК при новій фазі */
+    if(n>0){
+        let chestX=OB_X, chestY=OB_Y-3;
+        let found=false;
+        // Шукаємо вільне місце навколо one block
+        for(let attempts=0; attempts<30 && !found; attempts++){
+            chestX=OB_X+Math.floor(Math.random()*7)-3;
+            chestY=OB_Y-2-Math.floor(Math.random()*5);
+            if(!getBlock(chestX,chestY)){
+                found=true;
+                setBlock(chestX,chestY,"chest");
+                let items=getChestItems(chestX,chestY);
+                // Наповняємо їжею залежно від фази
+                items[0]={name:"apple",count:3+n};
+                items[1]={name:"bread",count:2+n};
+                items[2]={name:"wheat",count:5+n};
+                if(n>=4)items[3]={name:"apple",count:2+n};
+                console.log("Chest spawned at phase "+n);
+            }
+        }
+    }
+    
+    updatePhase();
+}
+
+/* PICKAXE SPEEDS */
+const pickaxeSpeeds={
+    "fionit_Pickaxe": 6,      // фіоніт найшвидша! +6% за кадр
+    "seria_Pickaxe": 4,       // серія середня +4% 
+    "iron_Pickaxe": 3,        // залізна +3%
+    "rybnit_Pickaxe": 2       // рибніт найповільніша +2%
+};
+
+function getPickaxeSpeed(){
+    let item=inv[sel];
+    if(!item)return 1; // без кірки - 1% за кадр
+    let speed=pickaxeSpeeds[item.name];
+    return speed||1; // якщо не кірка - 1%
+}
+
+/* ONE BLOCK CLICK */
+let isHittingBlock=false;
+let hitProgress=0;   // 0-100
+const HIT_SPEED=2;   // % за кадр при утриманні без кірки
+
+c.addEventListener("mousedown",e=>{
+    let mx=Math.floor((e.clientX+camX)/T);
+    let my=Math.floor((e.clientY+camY)/T);
+
+    if(e.button===0){
+        // Клік по one block
+        if(mx===OB_X&&my===OB_Y&&getBlock(OB_X,OB_Y)){
+            isHittingBlock=true;
+            document.getElementById("blockHitBar").style.display="block";
+        }
+        // Клік по розміщеному блоку
+        else if(getBlock(mx,my)&&getBlock(mx,my)!=="bedrock"){
+            let t=getBlock(mx,my);
+            if(t==="chest"){
+                // ЛКМ на сундук - відкрити
+                openChestUI(mx,my);
+            }
+            else if(t==="sapling"){/* не можна */}
+            else if(t==="leaves"){
+                if(Math.random()<0.3)addItem("apple");
+                else addItem("tree");
+                removeBlock(mx,my);
+            }
+            else{addItem(t);removeBlock(mx,my);}
+        }
+        
+        // SHIFT+ЛКМ на сундук - зламати та дропнути їжу + САМ СУНДУК!
+        if(keys["Shift"]&&getBlock(mx,my)==="chest"){
+            // Дропаємо ВСІ речі зі сундука
+            let items=getChestItems(mx,my);
+            for(let i=0;i<items.length;i++){
+                if(items[i])addItem(items[i].name);
+            }
+            // ДРОПАЄМО САМ СУНДУК В ІНВЕНТАР
+            addItem("chest");
+            // Видаляємо дані сундука
+            delete chests[getChestKey(mx,my)];
+            removeBlock(mx,my);
+            closeChestUI();
+        }
+        // Атака зомбі
+        for(let z of zombies){
+            let px2=e.clientX+camX,py2=e.clientY+camY;
+            if(px2>z.x&&px2<z.x+z.w&&py2>z.y&&py2<z.y+z.h){
+                let item=inv[sel],dmg=5;
+                if(item&&damage[item.name])dmg=damage[item.name];
+                z.hp-=dmg;
+            }
+        }
+    }
+    if(e.button===2){
+        // ПКМ — розмістити блок
+        if(inv[sel]&&!getBlock(mx,my)){
+            let name=inv[sel].name;
+            let below=getBlock(mx,my+1);
+            if(name==="sapling"){
+                let onSoil=getBlock(mx,my+1)==="grass"||getBlock(mx,my+1)==="dirt";
+                if(onSoil){setBlock(mx,my,name);inv[sel].count--;if(inv[sel].count<=0)inv[sel]=null;drawInv();
+                    if(typeof netSendPlace==="function") netSendPlace(mx+","+my, name, false);
+                }
+            } else if(name!=="water"&&name!=="wheat"&&name!=="apple"&&name!=="bread"&&
+               name!=="cactus"&&!name.includes("Pickaxe")&&!name.includes("knife")){
+                setBlock(mx,my,name);
+                inv[sel].count--;
+                if(inv[sel].count<=0)inv[sel]=null;
+                drawInv();
+                if(typeof netSendPlace==="function") netSendPlace(mx+","+my, name, false);
+            }
+        }
+    }
+});
+c.addEventListener("mouseup",()=>{isHittingBlock=false;});
+oncontextmenu=e=>e.preventDefault();
+
+/* FLIGHT + ADMIN */
+let adminOpen=false,flightMode=false,flightTime=0,infiniteFlight=false,infiniteImmortal=false;
+
+function updateFlight(){
+    if(flightMode){
+        if(!infiniteFlight){flightTime--;if(flightTime<=0){flightMode=false;return;}}
+        if(keys["ArrowUp"])player.vy=-6;
+        else if(!keys["ArrowDown"])player.vy*=0.7;
+        player.vy=Math.max(-8,Math.min(8,player.vy));
+    }
+    if(infiniteImmortal){immortal=true;immortalTime=999999;}
+}
+
+/* UPDATE */
+function update(){
+    time++;
+    if(time>10000){time=0;day++;document.getElementById("day").textContent=day;}
+
+    /* HUNGER */
+    if(time%300===0){
+        player.hunger=Math.max(0,player.hunger-1);
+        if(player.hunger===0)player.hp=Math.max(1,player.hp-1);
+    }
+    if(keys["ArrowDown"]){
+        let slot=inv.find(i=>i&&(i.name==="apple"||i.name==="bread"||i.name==="wheat"));
+        if(slot&&time%30===0){slot.count--;if(slot.count<=0){let idx=inv.indexOf(slot);inv[idx]=null;}player.hunger=Math.min(100,player.hunger+20);drawInv();}
+    }
+
+    /* ONE BLOCK HITTING */
+    if(isHittingBlock&&getBlock(OB_X,OB_Y)){
+        let speed=HIT_SPEED+getPickaxeSpeed();
+        hitProgress=Math.min(100,hitProgress+speed);
+        document.getElementById("blockHitFill").style.width=hitProgress+"%";
+        if(hitProgress>=100){
+            hitProgress=0;
+            isHittingBlock=false;
+            document.getElementById("blockHitBar").style.display="none";
+            // Дроп
+            const ph=PHASES[currentPhase];
+            const drop=ph.drops[Math.floor(Math.random()*ph.drops.length)];
+            addItem(drop);
+            minedCount++;
+            // Синхронізація з сервером
+            if(typeof netSendMine==="function") netSendMine(OB_X+","+OB_Y, null);
+            // Блок зникає та відновлюється через 1.5 сек
+            removeBlock(OB_X,OB_Y);
+            obRespawnTimer=90;
+            updatePhase();
+        }
+    } else {
+        hitProgress=Math.max(0,hitProgress-1);
+        document.getElementById("blockHitFill").style.width=hitProgress+"%";
+    }
+
+    // Відновлення One Block
+    if(!getBlock(OB_X,OB_Y)){
+        obRespawnTimer--;
+        if(obRespawnTimer<=0){
+            const ph=PHASES[currentPhase];
+            setBlock(OB_X,OB_Y,ph.blockColor==="grass"?"grass":
+                ph.blockColor==="#808080"?"stone":
+                ph.blockColor==="#222222"?"coal":
+                ph.blockColor==="#8B00FF"?"fionit":
+                ph.blockColor==="#F4D03F"?"sand":
+                ph.blockColor==="#CC0000"?"rybnit":
+                ph.blockColor==="#1E8CFF"?"water":
+                ph.blockColor==="#8B0000"?"rybnit":"rybnit");
+        }
+    }
+
+    /* SAPLINGS GROW */
+    if(time%180===0){
+        for(let key in placedBlocks){
+            if(placedBlocks[key]==="sapling"){
+                let [bx,by]=key.split(",").map(Number);
+                let below=getBlock(bx,by+1);
+                if((below==="grass"||below==="dirt")&&!getBlock(bx,by-1)){
+                    // Виростає дерево 2 блоки вгору
+                    removeBlock(bx,by);
+                    setBlock(bx,by,"tree");      // стовбур 1
+                    setBlock(bx,by-1,"tree");    // стовбур 2
+                    // Листя
+                    setBlock(bx-1,by-1,"leaves");
+                    setBlock(bx+1,by-1,"leaves");
+                    setBlock(bx,by-2,"leaves");
+                    setBlock(bx-1,by-2,"leaves");
+                    setBlock(bx+1,by-2,"leaves");
+                }
+            }
+        }
+    }
+
+    /* BANNER TIMER */
+    if(bannerTimer>0){
+        bannerTimer--;
+        if(bannerTimer===0)document.getElementById("phaseBanner").style.display="none";
+    }
+
+    /* PLAYER MOVEMENT */
+    let speed=4;
+    if(keys["Shift"])speed=7;
+    if(keys["Control"])speed=2;
+    inWater=false; // no global water in oneblock
+    if(keys["ArrowLeft"])player.vx=-speed;
+    else if(keys["ArrowRight"])player.vx=speed;
+    else player.vx=0;
+
+    player.vy+=0.5;if(player.vy>10)player.vy=10;
+
+    let onGround=solid(player.x+2,player.y+player.h+1)||solid(player.x+player.w-2,player.y+player.h+1);
+    if(keys["ArrowUp"]&&onGround)player.vy=-10;
+
+    let nx=player.x+player.vx;
+    if(!solid(nx,player.y+2)&&!solid(nx+player.w,player.y+2)&&
+       !solid(nx,player.y+player.h-2)&&!solid(nx+player.w,player.y+player.h-2))
+        player.x=nx;
+
+    let ny=player.y+player.vy;
+    if(player.vy>0){
+        if(!solid(player.x+2,ny+player.h)&&!solid(player.x+player.w-2,ny+player.h))
+            player.y=ny;
+        else{player.vy=0;player.y=Math.floor((ny+player.h)/T)*T-player.h;}
+    } else if(player.vy<0){
+        if(!solid(player.x+2,ny)&&!solid(player.x+player.w-2,ny))
+            player.y=ny;
+        else{player.vy=0;player.y=Math.ceil(ny/T)*T;}
+    }
+
+    // Впав у порожнечу — телепорт на блок
+    if(player.y>( OB_Y+10)*T){
+        player.x=OB_X*T+T/2-15;
+        player.y=(OB_Y-2)*T;
+        player.vy=0;
+        if(!immortal)player.hp=Math.max(1,player.hp-20);
+    }
+
+    /* TOTEM */
+    if(player.hp<=5&&player.hp>0&&player.totems>0&&!immortal){
+        player.totems--;
+        player.hp=100;player.hunger=100;
+        immortal=true;immortalTime=60*12;
+        totemFlash=40;
+        wingsActive=true;wingsTime=60*12;wingsFade=1.0;wingsFlap=0;
+    }
+    if(immortal){immortalTime--;if(immortalTime<=0)immortal=false;}
+    if(totemFlash>0)totemFlash--;
+    if(wingsActive){
+        wingsFlap++;wingsTime--;
+        if(wingsTime<=80)wingsFade=wingsTime/80;
+        if(wingsTime<=0){wingsActive=false;wingsFade=0;}
+    }
+
+    updateZombies();
+    updateFlight();
+
+    if(player.hp<=0){
+        if(typeof netSendDied==="function") netSendDied();
+        alert("Ти помер 💀\nНакопано блоків: "+minedCount);
+        location.reload();
+    }
+    document.getElementById("hp").textContent=Math.floor(player.hp);
+    document.getElementById("hunger").textContent=Math.floor(player.hunger);
+    document.getElementById("totems").textContent=player.totems;
+
+    // CAMERA
+    camX=player.x-c.width/2;
+    camY=player.y-c.height/2;
+}
+
+/* BLOCK COLORS */
+const blockColors={
+    grass:"#228B22",dirt:"#8B4513",stone:"#808080",
+    coal:"#222222",fionit:"#8B00FF",rybnit:"#CC0000",
+    seria:"#A0522D",sand:"#F4D03F",sandstone:"#E5B96A",
+    cactus:"#2E8B57",palm:"#5C3317",water:"rgba(30,140,255,0.7)",
+    plank:"#FFF58F",wheat:"#DAA520",tree:"#4d2600",iron:"#aaa",bedrock:"#333344",sapling:"#3a8a3a",leaves:"#2d7a2d",
+};
+
+/* DRAW */
+function draw(){
+    // Sky gradient based on phase
+    const ph=PHASES[currentPhase];
+    const skyColors={
+        0:"#87CEEB", 1:"#6a9ab5", 2:"#222233",
+        3:"#2d0066", 4:"#c9a227", 5:"#8B0000",
+        6:"#0044aa", 7:"#330011", 8:"#0a000f"
+    };
+    ctx.fillStyle=skyColors[currentPhase]||"#87CEEB";
+    ctx.fillRect(0,0,c.width,c.height);
+
+    // Stars at night phases
+    if(currentPhase>=2){
+        ctx.fillStyle="rgba(255,255,255,0.6)";
+        for(let i=0;i<60;i++){
+            let sx=((i*137+time*0.1)%c.width);
+            let sy=((i*89)%c.height*0.5);
+            let ss=Math.sin(time*0.05+i)*0.5+1;
+            ctx.fillRect(sx,sy,ss,ss);
+        }
+    }
+
+    // "Void" below — abyss
+    const voidY=(OB_Y+3)*T-camY;
+    if(voidY<c.height){
+        let grd=ctx.createLinearGradient(0,voidY,0,c.height);
+        grd.addColorStop(0,"rgba(0,0,0,0)");
+        grd.addColorStop(1,"rgba(0,0,0,0.95)");
+        ctx.fillStyle=grd;
+        ctx.fillRect(0,voidY,c.width,c.height-voidY);
+    }
+
+    // Draw all placed blocks
+    for(let key in placedBlocks){
+        let [bx,by]=key.split(",").map(Number);
+        let t=placedBlocks[key];
+        let sx=bx*T-camX, sy=by*T-camY;
+        if(sx<-T||sx>c.width||sy<-T||sy>c.height)continue;
+
+        ctx.fillStyle=blockColors[t]||"#888";
+        ctx.fillRect(sx,sy,T,T);
+        
+        // ТЕКСТУРА СУНДУКА
+        if(t==="chest"){
+            // Верхня панель дерева
+            ctx.fillStyle="#6B4513";
+            ctx.fillRect(sx+2,sy+2,T-4,4);
+            // Середина - замок
+            ctx.fillStyle="#DAA520";
+            ctx.fillRect(sx+T/2-3,sy+6,6,6);
+            // Кільце замка
+            ctx.fillStyle="#8B4513";
+            ctx.fillRect(sx+T/2-2,sy+7,4,4);
+            // Повітря всередині (зображуємо як відкриту частину)
+            ctx.fillStyle="#3a2200";
+            ctx.fillRect(sx+3,sy+12,T-6,T-15);
+            // Дерев'яні планки по боках
+            ctx.fillStyle="#5a3a1a";
+            ctx.fillRect(sx+1,sy+4,2,T-6);
+            ctx.fillRect(sx+T-3,sy+4,2,T-6);
+        }
+
+        // ONE BLOCK — special glow + crack effect
+        if(bx===OB_X&&by===OB_Y){
+            // Glow border with phase color
+            ctx.strokeStyle=ph.color;
+            ctx.lineWidth=2+Math.sin(time*0.08)*1;
+            ctx.strokeRect(sx+1,sy+1,T-2,T-2);
+            ctx.lineWidth=1;
+
+            // Crack overlay when hitting
+            if(hitProgress>0){
+                ctx.fillStyle=`rgba(0,0,0,${hitProgress/200})`;
+                ctx.fillRect(sx,sy,T,T);
+                // Crack lines
+                ctx.strokeStyle=`rgba(0,0,0,${hitProgress/80})`;
+                ctx.lineWidth=1;
+                if(hitProgress>20){ctx.beginPath();ctx.moveTo(sx+8,sy+4);ctx.lineTo(sx+16,sy+18);ctx.stroke();}
+                if(hitProgress>40){ctx.beginPath();ctx.moveTo(sx+20,sy+6);ctx.lineTo(sx+12,sy+22);ctx.stroke();}
+                if(hitProgress>60){ctx.beginPath();ctx.moveTo(sx+6,sy+20);ctx.lineTo(sx+24,sy+14);ctx.stroke();}
+                if(hitProgress>80){ctx.beginPath();ctx.moveTo(sx+4,sy+8);ctx.lineTo(sx+28,sy+26);ctx.stroke();}
+            }
+        }
+
+        // Block grid
+        ctx.strokeStyle="rgba(0,0,0,0.15)";ctx.lineWidth=0.5;
+        ctx.strokeRect(sx,sy,T,T);
+    }
+
+    // Respawn countdown — pulsing "ghost" block
+    if(!getBlock(OB_X,OB_Y)&&obRespawnTimer>0){
+        let sx=OB_X*T-camX,sy=OB_Y*T-camY;
+        let pulse=Math.sin(time*0.2)*0.3+0.3;
+        ctx.fillStyle=`rgba(255,255,255,${pulse})`;
+        ctx.fillRect(sx,sy,T,T);
+        ctx.strokeStyle="white";ctx.lineWidth=1;
+        ctx.strokeRect(sx,sy,T,T);
+        // Timer
+        let secs=Math.ceil(obRespawnTimer/60);
+        ctx.fillStyle="white";ctx.font="bold 14px Arial";ctx.textAlign="center";
+        ctx.fillText(secs,sx+T/2,sy+T/2+5);
+        ctx.textAlign="left";
+    }
+
+    /* PLAYER */
+    if(immortal&&Math.floor(time/5)%2===0){ctx.fillStyle="gold";}
+    else{ctx.fillStyle="#FF6666";}
+    ctx.globalAlpha=inWater?0.75:1.0;
+    ctx.fillRect(player.x-camX,player.y-camY,player.w,player.h);
+    ctx.globalAlpha=1.0;
+
+    /* WINGS */
+    if(wingsActive&&wingsFade>0){
+        drawWings(player.x-camX,player.y-camY,player.w,player.h,wingsFade,wingsFlap);
+    }
+
+    /* ZOMBIES */
+    for(let z of zombies){
+        ctx.fillStyle="#228B22";
+        ctx.fillRect(z.x-camX,z.y-camY,z.w,z.h);
+        ctx.fillStyle="red";
+        ctx.fillRect(z.x-camX,z.y-10-camY,z.hp/2,5);
+    }
+
+    /* TOTEM FLASH */
+    if(totemFlash>0){
+        ctx.fillStyle=`rgba(255,215,0,${totemFlash/40*0.5})`;
+        ctx.fillRect(0,0,c.width,c.height);
+        ctx.fillStyle="white";ctx.font="bold 28px Arial";ctx.textAlign="center";
+        ctx.fillText("🟡 ТОТЕМ СПРАЦЮВАВ",c.width/2,c.height/2);
+        ctx.textAlign="left";
+    }
+
+    // Phase name watermark
+    ctx.fillStyle="rgba(255,255,255,0.08)";
+    ctx.font="bold 80px Arial";ctx.textAlign="center";
+    ctx.fillText(ph.name,c.width/2,c.height/2+30);
+    ctx.textAlign="left";
+
+    // Інші гравці (мультиплеєр)
+    if(typeof drawOtherPlayers === "function") drawOtherPlayers();
+}
+
+/* ═══════════════════════════════════════════════════
+   DRAW PLAYER — піксельний спрайт 16×20 (scale×2=32×40)
+   Анімації: idle(4), run(6), jump(4), fall(4), crawl(6)
+   Палітра з спрайт-листа
+   ═══════════════════════════════════════════════════ */
+function drawPlayer(px, py, pw, ph) {
+    const S = 2; // scale: 1 піксель = 2px
+    // ─── ПАЛІТРА ───
+    const H1="#3d1f00", H2="#6b3a1f", H3="#8b5e3c"; // волосся
+    const SK="#f0c080", SK2="#c8945a", SK3="#e8b870"; // шкіра
+    const EY="#2a1000", WH="#f5f0e8";                 // очі
+    const S1="#1a2e6e", S2="#2850b8", S3="#3a6fd8";   // сорочка
+    const P1="#1a1a28", P2="#2d2d42", P3="#3d3d52";   // штани
+    const B1="#2a1500", B2="#4a2800", B3="#6b3c10";   // взуття
+    const _=null;
+
+    const t2 = time;
+    const facingLeft = player.vx < 0;
+    const onGnd = solid(player.x+2,player.y+player.h+1)||solid(player.x+player.w-2,player.y+player.h+1);
+    const moving = Math.abs(player.vx) > 0.5;
+    const running = moving && keys["Shift"];
+    const jumping = !onGnd && player.vy < -0.5;
+    const falling = !onGnd && player.vy > 1;
+    const crouching = keys["ArrowDown"] && onGnd;
+    const immortalFlash = immortal && Math.floor(t2/5)%2===0;
+    const blink = (t2%160 < 5);
+    const ec = blink ? SK2 : EY;
+    const wh = blink ? SK  : WH;
+
+    // ── IDLE (4 фрейми — легке дихання) ──
+    const idleF = Math.floor(t2/18)%4;
+    const idleBob = idleF===1||idleF===3 ? 1 : 0; // тіло підіймається на 1px
+
+    // ── RUN (6 фреймів) ──
+    const runSpd = running ? 4 : 7;
+    const runF = Math.floor(t2/runSpd)%6;
+
+    // ── JUMP (4 фрейми — за станом vy) ──
+    const jumpF = player.vy < -6 ? 0 : player.vy < -2 ? 1 : player.vy < 2 ? 2 : 3;
+
+    // ── FALL (4 фрейми) ──
+    const fallF = Math.floor(t2/8)%4;
+
+    // ── CRAWL (6 фреймів) ──
+    const crawlF = Math.floor(t2/8)%6;
+
+    // ════════════════════════════════
+    //  СПРАЙТИ
+    // ════════════════════════════════
+
+    // Базова голова (16 wide, rows 0-6)
+    function head(bob=0) {
+        return [
+            // r0 - волосся верх
+            [_,_,_,H1,H1,H2,H2,H2,H2,H1,H1,_,_,_,_,_],
+            // r1 - волосся
+            [_,_,H1,H2,H3,H3,H3,H3,H3,H2,H1,_,_,_,_,_],
+            // r2 - волосся+чоло
+            [_,H1,H2,H3,H3,H3,H3,H3,H3,H3,H2,H1,_,_,_,_],
+            // r3 - обличчя (чоло)
+            [_,H1,H2,SK,SK,SK,SK,SK,SK,SK3,H2,H1,_,_,_,_],
+            // r4 - очі
+            [_,_,SK,SK2,ec,wh,SK,SK,wh,ec,SK2,SK,_,_,_,_],
+            // r5 - ніс+щоки
+            [_,_,SK,SK3,SK2,SK,SK,SK,SK,SK2,SK3,SK,_,_,_,_],
+            // r6 - рот+підборіддя
+            [_,_,SK,SK2,WH,WH,WH,WH,WH,WH,SK2,SK,_,_,_,_],
+        ];
+    }
+
+    // Шия
+    const neck = [
+        [_,_,_,_,SK,SK3,SK,SK,SK3,SK,_,_,_,_,_,_],
+    ];
+
+    // ── IDLE спрайти ──
+    function spriteIdle(f) {
+        // Рука/нога зміщення залежно від фрейму
+        const armR = f===1||f===3 ? 1 : 0;
+        return [
+            ...head(),
+            ...neck,
+            // плечі
+            [_,_,S1,S2,S2,S2,S2,S2,S2,S2,S1,_,_,_,_,_],
+            // тіло + руки
+            [_,S1,S2,S3,S2,S2,S2,S2,S3,S2,S1,_,_,_,_,_],
+            [S1,S2,S2,S2,S2,S2,S2,S2,S2,S2,S2,S1,_,_,_,_],
+            [_,S1,S2,S1,S2,S2,S2,S2,S1,S2,S1,_,_,_,_,_],
+            [_,_,S1,S2,S2,S2,S2,S2,S2,S1,_,_,_,_,_,_],
+            // пояс
+            [_,_,S1,P1,P2,P2,P2,P2,P1,S1,_,_,_,_,_,_],
+            // штани
+            [_,_,P1,P2,P3,_,_,P3,P2,P1,_,_,_,_,_,_],
+            [_,_,P2,P1,_,_,_,_,P1,P2,_,_,_,_,_,_],
+            // гомілки
+            [_,_,P1,P2,_,_,_,_,P2,P1,_,_,_,_,_,_],
+            [_,_,P2,P1,_,_,_,_,P1,P2,_,_,_,_,_,_],
+            // взуття
+            [_,B1,B2,B3,_,_,_,_,B3,B2,B1,_,_,_,_,_],
+            [_,B1,B1,B2,_,_,_,_,B2,B1,B1,_,_,_,_,_],
+        ];
+    }
+
+    // ── RUN спрайти ──
+    function spriteRun(f) {
+        // 6 фреймів бігу — чергування ніг і рук
+        const legCycles = [
+            // [legL_offset, legR_offset, armL_offset, armR_offset]
+            [ 2,-2, 2,-2],  // f0
+            [ 3,-1, 3,-1],  // f1
+            [ 2, 1, 2, 1],  // f2
+            [-2, 2,-2, 2],  // f3
+            [-3, 1,-3, 1],  // f4
+            [-2,-1,-2,-1],  // f5
+        ];
+        const [lL,lR,aL,aR] = legCycles[f];
+        // Тіло нахиляється вперед при бігу
+        return [
+            // голова
+            [_,_,_,H1,H1,H2,H2,H2,H2,H1,H1,_,_,_,_,_],
+            [_,_,H1,H2,H3,H3,H3,H3,H3,H2,H1,_,_,_,_,_],
+            [_,H1,H2,H3,H3,H3,H3,H3,H3,H3,H2,H1,_,_,_,_],
+            [_,H1,H2,SK,SK,SK,SK,SK,SK,SK3,H2,H1,_,_,_,_],
+            [_,_,SK,SK2,ec,wh,SK,SK,wh,ec,SK2,SK,_,_,_,_],
+            [_,_,SK,SK3,SK2,SK,SK,SK,SK,SK2,SK3,SK,_,_,_,_],
+            [_,_,SK,SK2,WH,WH,WH,WH,WH,WH,SK2,SK,_,_,_,_],
+            // шия нахилена вперед
+            [_,_,_,_,_,SK,SK3,SK,SK,_,_,_,_,_,_,_],
+            // тіло нахилено
+            [_,_,_,S1,S2,S2,S2,S2,S2,S1,_,_,_,_,_,_],
+            // ліва рука (залежно від фрейму)
+            ...(aL>0
+                ? [[_,_,S1,S2,S3,S2,S2,S2,S1,_,S1,S2,_,_,_,_],[_,S1,S2,S2,S2,S2,S2,S1,_,_,S2,S1,_,_,_,_]]
+                : [[_,_,_,_,S1,S2,S2,S2,S2,S1,S2,S1,_,_,_,_],[_,_,_,S1,S2,S2,S2,S2,S1,_,S1,S2,S1,_,_,_]]
+            ),
+            [_,_,_,_,P1,P2,P2,P1,_,_,_,_,_,_,_,_],
+            // ліва нога
+            ...(lL>0
+                ? [[_,_,P1,P2,P3,_,_,P1,_,_,_,_,_,_,_,_],[_,_,_,P2,P1,_,_,P2,_,_,_,_,_,_,_,_],[_,_,B1,B2,B3,_,_,_,_,_,_,_,_,_,_,_]]
+                : [[_,_,_,P1,_,_,P2,P3,_,_,_,_,_,_,_,_],[_,_,_,_,_,_,P1,P2,_,_,_,_,_,_,_,_],[_,_,_,_,_,B1,B2,B3,_,_,_,_,_,_,_,_]]
+            ),
+        ];
+    }
+
+    // ── JUMP спрайти (4 фрейми) ──
+    function spriteJump(f) {
+        const configs = [
+            // [armAngle, legAngle] 0=launch 1=peak 2=apex 3=descend
+            {arms:'up', legs:'tuck'},
+            {arms:'up', legs:'spread'},
+            {arms:'side', legs:'spread'},
+            {arms:'down', legs:'down'},
+        ][f] || {arms:'side',legs:'spread'};
+
+        return [
+            ...head(),
+            ...neck,
+            [_,_,S1,S2,S2,S2,S2,S2,S2,S2,S1,_,_,_,_,_],
+            // руки вгору при стрибку
+            configs.arms==='up'
+                ? [S1,S2,S3,S2,S2,S2,S2,S2,S3,S2,S1,S2,_,_,_,_]
+                : [_,S1,S2,S3,S2,S2,S2,S2,S3,S2,S1,_,_,_,_,_],
+            configs.arms==='up'
+                ? [S2,S1,S2,S2,S2,S2,S2,S2,S2,S2,S2,S1,_,_,_,_]
+                : [_,_,S1,S2,S2,S2,S2,S2,S2,S1,_,_,_,_,_,_],
+            [_,_,S1,S2,S2,S2,S2,S2,S2,S1,_,_,_,_,_,_],
+            [_,_,S1,P1,P2,P2,P2,P2,P1,S1,_,_,_,_,_,_],
+            // ноги поджаті
+            configs.legs==='tuck'
+                ? [_,P1,P2,P3,P1,_,_,P1,P3,P2,P1,_,_,_,_,_]
+                : [_,_,P1,P2,_,_,_,_,P2,P1,_,_,_,_,_,_],
+            configs.legs==='tuck'
+                ? [_,_,P2,P1,P2,_,_,P2,P1,P2,_,_,_,_,_,_]
+                : [_,_,_,P2,P1,_,_,P1,P2,_,_,_,_,_,_,_],
+            configs.legs==='down'
+                ? [_,_,P1,P2,_,_,_,_,P2,P1,_,_,_,_,_,_]
+                : [_,_,_,P2,P3,_,_,P3,P2,_,_,_,_,_,_,_],
+            configs.legs==='down'
+                ? [_,_,P2,P1,_,_,_,_,P1,P2,_,_,_,_,_,_]
+                : [_,_,_,P1,_,_,_,_,P1,_,_,_,_,_,_,_],
+            configs.legs==='down'
+                ? [_,B1,B2,B3,_,_,_,_,B3,B2,B1,_,_,_,_,_]
+                : [_,_,B1,B2,_,_,_,_,B2,B1,_,_,_,_,_,_],
+            [_,B1,B1,B2,_,_,_,_,B2,B1,B1,_,_,_,_,_],
+        ];
+    }
+
+    // ── FALL спрайти (4 фрейми) ──
+    function spriteFall(f) {
+        const armSway = f%2===0 ? 1 : -1;
+        return [
+            ...head(),
+            ...neck,
+            [_,_,S1,S2,S2,S2,S2,S2,S2,S2,S1,_,_,_,_,_],
+            [_,S1,S2,S3,S2,S2,S2,S2,S3,S2,S1,_,_,_,_,_],
+            armSway>0
+                ? [S1,S2,S2,S2,S2,S2,S2,S2,S2,S2,S2,S1,_,_,_,_]
+                : [_,S1,S2,S3,S2,S2,S2,S3,S2,S3,S1,_,_,_,_,_],
+            [_,_,S1,S2,S2,S2,S2,S2,S2,S1,_,_,_,_,_,_],
+            [_,_,S1,P1,P2,P2,P2,P2,P1,S1,_,_,_,_,_,_],
+            [_,_,P1,P2,P3,_,_,P3,P2,P1,_,_,_,_,_,_],
+            [_,_,P2,P1,_,_,_,_,P1,P2,_,_,_,_,_,_],
+            [_,_,P1,P2,_,_,_,_,P2,P1,_,_,_,_,_,_],
+            [_,_,P2,P1,_,_,_,_,P1,P2,_,_,_,_,_,_],
+            [_,B1,B2,B3,_,_,_,_,B3,B2,B1,_,_,_,_,_],
+            [_,B1,B1,B2,_,_,_,_,B2,B1,B1,_,_,_,_,_],
+        ];
+    }
+
+    // ── CRAWL спрайти (6 фреймів — низько) ──
+    function spriteCrawl(f) {
+        const legShift = [0,1,2,2,1,0][f];
+        return [
+            // голова повернута вперед/вниз
+            [_,_,_,H1,H1,H2,H2,H2,H2,H1,_,_,_,_,_,_],
+            [_,_,H1,H2,H3,H3,H3,H3,H2,H1,_,_,_,_,_,_],
+            [_,H1,H2,SK,SK,SK,SK,SK,SK3,H2,H1,_,_,_,_],
+            [_,_,SK,SK2,ec,wh,SK,wh,ec,SK2,SK,_,_,_,_],
+            [_,_,SK,SK3,SK2,SK2,SK2,SK2,SK2,SK3,SK,_,_,_,_],
+            // шия горизонтальна
+            [_,_,_,SK,SK3,SK,SK3,SK,_,_,_,_,_,_,_,_],
+            // тіло горизонтально (нижче)
+            [_,_,_,S1,S2,S2,S2,S2,S2,S1,_,_,_,_,_,_],
+            [_,_,S1,S2,S3,S2,S2,S3,S2,S2,S1,_,_,_,_,_],
+            [_,S1,S2,S2,S2,S2,S2,S2,S2,S2,S2,S1,_,_,_,_],
+            // руки попереду
+            [_,S1,S2,S3,S2,_,_,_,_,_,_,_,_,_,_,_],
+            [S1,S2,S3,S2,_,_,_,_,_,_,_,_,_,_,_,_],
+            // пояс+штани горизонтально
+            [_,_,_,P1,P2,P2,P2,P2,P1,_,_,_,_,_,_,_],
+            [_,_,_,P2,P3,_,_,P2,P2,P1,_,_,_,_,_,_],
+            // ноги позаду з анімацією
+            [_,_,_,_,_,_,P1,P2,P3,P2,P1,_,_,_,_,_],
+            [_,_,_,_,_,_,_,P1,B1,B2,B3,B2,_,_,_,_],
+            [_,_,_,_,_,_,_,_,B1,B2,B3,_,_,_,_,_],
+        ];
+    }
+
+    // ── ВИБИРАЄМО СПРАЙТ ──
+    let sprite;
+    if (crouching || (moving && keys["ArrowDown"])) {
+        sprite = spriteCrawl(crawlF);
+    } else if (jumping) {
+        sprite = spriteJump(Math.min(jumpF, 3));
+    } else if (falling) {
+        sprite = spriteFall(fallF);
+    } else if (moving) {
+        sprite = spriteRun(runF);
+    } else {
+        sprite = spriteIdle(idleF);
+    }
+
+    // ── РЕНДЕР ──
+    ctx.save();
+    ctx.globalAlpha = inWater ? 0.75 : 1.0;
+
+    if (facingLeft) {
+        ctx.save();
+        ctx.translate(px + pw, 0);
+        ctx.scale(-1, 1);
+        for (let r = 0; r < sprite.length; r++) {
+            for (let col = 0; col < sprite[r].length; col++) {
+                let color = sprite[r][col];
+                if (!color) continue;
+                if (immortalFlash) color = "rgba(255,215,0,0.9)";
+                ctx.fillStyle = color;
+                ctx.fillRect(col * S, py + r * S, S, S);
+            }
+        }
+        ctx.restore();
+    } else {
+        for (let r = 0; r < sprite.length; r++) {
+            for (let col = 0; col < sprite[r].length; col++) {
+                let color = sprite[r][col];
+                if (!color) continue;
+                if (immortalFlash) color = "rgba(255,215,0,0.9)";
+                ctx.fillStyle = color;
+                ctx.fillRect(px + col * S, py + r * S, S, S);
+            }
+        }
+    }
+    ctx.restore();
+}
+
+/* DRAW WINGS */
+function drawWings(px,py,pw,ph2,alpha,flap){
+    ctx.save();
+    let cx=px+pw/2,cy=py+ph2*0.3;
+    let flapAngle=Math.sin(flap*0.15)*0.45;
+    let r=255,g=Math.floor(200+Math.sin(flap*0.1)*30),b=50;
+    ctx.globalAlpha=alpha;
+    for(let side of[-1,1]){
+        ctx.save();ctx.translate(cx,cy);if(side===1)ctx.scale(-1,1);
+        ctx.rotate(-flapAngle);
+        ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(-28,-18,-54,-10,-60,8);ctx.bezierCurveTo(-54,4,-28,12,0,8);ctx.closePath();
+        ctx.fillStyle=`rgba(${r},${g},${b},0.85)`;ctx.fill();
+        ctx.beginPath();ctx.moveTo(0,5);ctx.bezierCurveTo(-20,-4,-42,2,-46,18);ctx.bezierCurveTo(-38,14,-18,16,0,12);ctx.closePath();
+        ctx.fillStyle=`rgba(${r},${Math.floor(g*0.85)},0,0.7)`;ctx.fill();
+        ctx.restore();
+    }
+    ctx.restore();
+}
+
+/* ADMIN */
+function openAdmin(){adminOpen=true;document.getElementById("adminPanel").style.display="flex";}
+function closeAdmin(){adminOpen=false;document.getElementById("adminPanel").style.display="none";}
+function adminMsg(txt){let el=document.getElementById("adminMsg");el.textContent=txt;el.style.opacity=1;clearTimeout(el._t);el._t=setTimeout(()=>{el.style.opacity=0;},2500);}
+function adminGive(name,count){for(let i=0;i<count;i++)addItem(name);adminMsg(`✅ ${icons[name]||name} ×${count}`);}
+function adminGiveTotem(n){player.totems+=n;document.getElementById("totems").textContent=player.totems;adminMsg(`✅ Тотем ×${n}`);}
+function adminImmortal(sec){immortal=true;immortalTime=sec*60;adminMsg(`🛡️ ${sec} сек`);}
+function adminImmortalToggle(){infiniteImmortal=!infiniteImmortal;if(infiniteImmortal){immortal=true;immortalTime=999999;}else{immortal=false;immortalTime=0;}document.getElementById("immToggleBtn").textContent=infiniteImmortal?"∞ ВИКЛ":"∞ ВКЛ";}
+function adminFlight(sec){flightMode=true;flightTime=sec*60;adminMsg(`✈️ ${sec} сек`);}
+function adminFlightToggle(){infiniteFlight=!infiniteFlight;if(infiniteFlight){flightMode=true;flightTime=999999;}else{flightMode=false;flightTime=0;}document.getElementById("flightToggleBtn").textContent=infiniteFlight?"∞ ВИКЛ":"∞ ВКЛ";}
+document.getElementById("adminClose").onclick=closeAdmin;
+document.getElementById("adminPanel").onclick=function(e){if(e.target===this)closeAdmin();};
+addEventListener("keydown",e=>{
+    if(e.ctrlKey&&e.shiftKey&&(e.key==="s"||e.key==="S")){e.preventDefault();adminOpen?closeAdmin():openAdmin();}
+    if(e.key==="Escape"&&adminOpen)closeAdmin();
+});
+
+
+/* CHEST UI FUNCTIONS */
+let currentChestPos = null;
+
+function openChestUI(bx, by) {
+    currentChestPos = {x: bx, y: by};
+    let items = getChestItems(bx, by);
+    let grid = document.getElementById("chestGrid");
+    grid.innerHTML = "";
+    for(let i = 0; i < 27; i++) {
+        let slot = document.createElement("div");
+        slot.style.width = "44px";
+        slot.style.height = "44px";
+        slot.style.border = "2px solid #8B4513";
+        slot.style.background = "#1a1a1a";
+        slot.style.color = "white";
+        slot.style.display = "flex";
+        slot.style.alignItems = "center";
+        slot.style.justifyContent = "center";
+        slot.style.fontSize = "12px";
+        slot.style.cursor = "pointer";
+        slot.style.borderRadius = "4px";
+        
+        let item = items[i];
+        if(item) slot.textContent = (icons[item.name] || "?") + " " + item.count;
+        
+        slot.onclick = () => chestClickLeft(i);
+        slot.oncontextmenu = (e) => {e.preventDefault(); chestClickRight(i);};
+        grid.appendChild(slot);
+    }
+    document.getElementById("chestUI").style.display = "flex";
+}
+
+function closeChestUI() {
+    document.getElementById("chestUI").style.display = "none";
+    currentChestPos = null;
+}
+
+function chestClickLeft(idx) {
+    if(!currentChestPos) return;
+    let items = getChestItems(currentChestPos.x, currentChestPos.y);
+    if(items[idx]) {
+        addItem(items[idx].name);
+        items[idx].count--;
+        if(items[idx].count <= 0) items[idx] = null;
+    }
+    openChestUI(currentChestPos.x, currentChestPos.y);
+}
+
+function chestClickRight(idx) {
+    if(!currentChestPos || !inv[sel]) return;
+    let items = getChestItems(currentChestPos.x, currentChestPos.y);
+    let itemName = inv[sel].name;
+    if(items[idx] && items[idx].name === itemName && items[idx].count < 99) {
+        items[idx].count++;
+        inv[sel].count--;
+        if(inv[sel].count <= 0) inv[sel] = null;
+    } else if(!items[idx]) {
+        items[idx] = {name: itemName, count: 1};
+        inv[sel].count--;
+        if(inv[sel].count <= 0) inv[sel] = null;
+    }
+    drawInv();
+    openChestUI(currentChestPos.x, currentChestPos.y);
+}
+
+/* LOOP */
+function loop(){update();draw();requestAnimationFrame(loop);}
+
+/* ═══════════════════════════════════════════════════
+   MULTIPLAYER
+═══════════════════════════════════════════════════ */
+let ws = null;
+let myId = null;
+let myColor = "#ffffff";
+let isOnline = false;
+let otherPlayers = {}; // id -> {x,y,name,color,hp,flipped}
+let moveThrottle = 0;
+
+// ── WebSocket підключення ──
+const WS_HOST = location.host || null;
+
+function connectWS(roomName, nickName) {
+    if(!WS_HOST) {
+        document.getElementById("menuError").textContent = "Відкрий через сервер (node server.js → localhost:3000)";
+        return;
+    }
+    const url = `ws://${WS_HOST}`;
+    ws = new WebSocket(url);
+
+    ws.onopen = () => {
+        ws.send(JSON.stringify({ type: "join", room: roomName, name: nickName }));
+    };
+
+    ws.onmessage = (e) => {
+        let msg;
+        try { msg = JSON.parse(e.data); } catch { return; }
+        handleServer(msg);
+    };
+
+    ws.onclose = () => {
+        isOnline = false;
+        setConnStatus(false);
+        addChat({ system: true, text: "З'єднання втрачено. Граєш офлайн." });
+    };
+
+    ws.onerror = () => {
+        setConnStatus(false);
+    };
+}
+
+function handleServer(msg) {
+    switch(msg.type) {
+
+        case "room_list":
+            renderRoomList(msg.rooms);
+            break;
+
+        case "error":
+            document.getElementById("menuError").textContent = msg.text;
+            break;
+
+        case "joined":
+            myId = msg.id;
+            myColor = msg.color;
+            isOnline = true;
+            // Завантажуємо стан світу з сервера
+            placedBlocks = msg.blocks || placedBlocks;
+            minedCount = msg.minedCount || 0;
+            if(msg.currentPhase !== undefined) setPhase(msg.currentPhase);
+            // Інші гравці
+            (msg.players || []).forEach(p => {
+                if(p.id !== myId) otherPlayers[p.id] = p;
+            });
+            // Чат
+            (msg.chat || []).forEach(m => addChat(m));
+            // Запускаємо гру
+            startGame();
+            setConnStatus(true);
+            document.getElementById("playersHud").style.display = "block";
+            document.getElementById("chatBox").style.display = "block";
+            updatePlayersHud();
+            break;
+
+        case "player_join":
+            otherPlayers[msg.id] = { id: msg.id, name: msg.name, color: msg.color, x: msg.x, y: msg.y, hp: msg.hp, flipped: false };
+            updatePlayersHud();
+            break;
+
+        case "player_leave":
+            delete otherPlayers[msg.id];
+            updatePlayersHud();
+            break;
+
+        case "move":
+            if(otherPlayers[msg.id]) {
+                otherPlayers[msg.id].x = msg.x;
+                otherPlayers[msg.id].y = msg.y;
+                otherPlayers[msg.id].hp = msg.hp;
+                otherPlayers[msg.id].flipped = msg.flipped;
+            }
+            break;
+
+        case "mine":
+            if(msg.blockKey && msg.blockType) placedBlocks[msg.blockKey] = msg.blockType;
+            minedCount = msg.minedCount;
+            if(msg.currentPhase !== undefined && msg.currentPhase !== currentPhase) setPhase(msg.currentPhase);
+            document.getElementById("mined").textContent = minedCount;
+            break;
+
+        case "place_block":
+            if(msg.blockKey) {
+                if(msg.remove) delete placedBlocks[msg.blockKey];
+                else placedBlocks[msg.blockKey] = msg.blockType;
+            }
+            break;
+
+        case "chat":
+            addChat(msg.msg);
+            break;
+
+        case "died":
+            addChat({ system: true, text: `${msg.name} помер 💀` });
+            break;
+    }
+}
+
+function netSendMove() {
+    if(!isOnline || !ws || ws.readyState !== 1) return;
+    ws.send(JSON.stringify({
+        type: "move",
+        x: player.x, y: player.y,
+        hp: player.hp, hunger: player.hunger,
+        flipped: player.flipped || false
+    }));
+}
+
+function netSendMine(blockKey, blockType) {
+    if(!isOnline || !ws || ws.readyState !== 1) return;
+    ws.send(JSON.stringify({
+        type: "mine",
+        minedCount, currentPhase,
+        blockKey, blockType
+    }));
+}
+
+function netSendPlace(blockKey, blockType, remove) {
+    if(!isOnline || !ws || ws.readyState !== 1) return;
+    ws.send(JSON.stringify({ type: "place_block", blockKey, blockType, remove: !!remove }));
+}
+
+function netSendDied() {
+    if(!isOnline || !ws || ws.readyState !== 1) return;
+    ws.send(JSON.stringify({ type: "died" }));
+}
+
+// ── Чат ──
+function addChat(msg) {
+    const box = document.getElementById("chatMessages");
+    const div = document.createElement("div");
+    div.className = "chatMsg";
+    if(msg.system) {
+        div.className += " chatSys";
+        div.textContent = msg.text;
+    } else {
+        div.innerHTML = `<span style="color:${msg.color||'#fff'};font-weight:bold">${escHtml(msg.name)}</span>: ${escHtml(msg.text)}`;
+    }
+    box.appendChild(div);
+    // Максимум 100 повідомлень
+    while(box.children.length > 100) box.removeChild(box.firstChild);
+    box.scrollTop = box.scrollHeight;
+}
+
+function escHtml(s) {
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function sendChat() {
+    const inp = document.getElementById("chatInput");
+    const text = inp.value.trim();
+    if(!text) return;
+    inp.value = "";
+    if(isOnline && ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ type: "chat", text }));
+    } else {
+        addChat({ name: myNick || "Ти", color: myColor, text });
+    }
+}
+
+document.getElementById("chatSendBtn").onclick = sendChat;
+document.getElementById("chatInput").addEventListener("keydown", e => {
+    if(e.key === "Enter") { e.preventDefault(); sendChat(); }
+    e.stopPropagation(); // щоб не перехоплювались ігрові клавіші
+});
+
+// ── Статус з'єднання ──
+function setConnStatus(online) {
+    const el = document.getElementById("connStatus");
+    el.style.display = "block";
+    el.className = online ? "online" : "offline";
+    el.textContent = online ? "🌐 Онлайн" : "📴 Офлайн";
+}
+
+// ── HUD гравців ──
+function updatePlayersHud() {
+    const hud = document.getElementById("playersHud");
+    let html = "<b style='color:#aaa;font-size:10px;'>ГРАВЦІ</b><br>";
+    const me = `<div style="color:${myColor}">● ${escHtml(myNick||"Ти")} (ти)</div>`;
+    html += me;
+    Object.values(otherPlayers).forEach(p => {
+        html += `<div style="color:${p.color}">● ${escHtml(p.name)} ❤️${p.hp||"?"}</div>`;
+    });
+    hud.innerHTML = html;
+}
+
+// ── Малювання інших гравців ──
+function drawOtherPlayers() {
+    Object.values(otherPlayers).forEach(p => {
+        const sx = p.x - camX;
+        const sy = p.y - camY;
+        // Тіло
+        ctx.save();
+        if(p.flipped) { ctx.scale(-1,1); ctx.translate(-sx*2 - 30, 0); }
+        // Тінь
+        ctx.fillStyle = "#0005";
+        ctx.fillRect(sx + 2, sy + 42, 26, 4);
+        // Тіло
+        ctx.fillStyle = p.color || "#4af";
+        ctx.fillRect(sx + 5, sy + 18, 20, 20);
+        // Голова
+        ctx.fillStyle = "#fdbcb4";
+        ctx.fillRect(sx + 6, sy + 4, 18, 16);
+        // Очі
+        ctx.fillStyle = "#222";
+        ctx.fillRect(sx + 9, sy + 9, 4, 4);
+        ctx.fillRect(sx + 17, sy + 9, 4, 4);
+        // Ім'я
+        ctx.restore();
+        ctx.font = "bold 10px Arial";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "white";
+        ctx.strokeStyle = "#000";
+        ctx.lineWidth = 3;
+        ctx.strokeText(p.name || "?", sx + 15, sy - 4);
+        ctx.fillText(p.name || "?", sx + 15, sy - 4);
+        ctx.textAlign = "left";
+        // HP бар
+        if(p.hp !== undefined) {
+            ctx.fillStyle = "#0007";
+            ctx.fillRect(sx + 3, sy, 24, 4);
+            ctx.fillStyle = p.hp > 50 ? "#4f4" : p.hp > 25 ? "#ff4" : "#f44";
+            ctx.fillRect(sx + 3, sy, 24 * (p.hp / 100), 4);
+        }
+    });
+}
+
+// ── Відправка позиції кожні 50мс ──
+setInterval(() => {
+    if(isOnline) netSendMove();
+}, 50);
+
+// ── Список серверів ──
+let myNick = "";
+
+function renderRoomList(rooms) {
+    const box = document.getElementById("roomList");
+    const empty = document.getElementById("roomListEmpty");
+    if(!rooms || rooms.length === 0) {
+        box.innerHTML = "";
+        box.appendChild(empty);
+        empty.style.display = "block";
+        return;
+    }
+    box.innerHTML = "";
+    rooms.forEach(r => {
+        const div = document.createElement("div");
+        div.className = "roomItem";
+        div.innerHTML = `<span>🟦 ${escHtml(r.name)}</span><span class="roomCount">👥 ${r.count}/8</span>`;
+        div.onclick = () => joinRoom(r.name);
+        box.appendChild(div);
+    });
+}
+
+function joinRoom(name) {
+    const nick = document.getElementById("nickInput").value.trim() || "Гравець";
+    myNick = nick;
+    document.getElementById("menuError").textContent = "Підключення...";
+    connectWS(name, nick);
+}
+
+// ── Меню кнопки ──
+document.getElementById("offlineBtn").onclick = () => {
+    myNick = document.getElementById("nickInput").value.trim() || "Гравець";
+    myColor = `hsl(${Math.random()*360|0},70%,60%)`;
+    document.getElementById("chatBox").style.display = "block";
+    addChat({ system: true, text: "Офлайн режим. Граєш сам." });
+    startGame();
+};
+
+document.getElementById("createBtn").onclick = () => {
+    const box = document.getElementById("createBox");
+    box.style.display = box.style.display === "flex" ? "none" : "flex";
+};
+
+document.getElementById("createConfirmBtn").onclick = () => {
+    const room = document.getElementById("serverNameInput").value.trim();
+    if(!room) { document.getElementById("menuError").textContent = "Введи назву сервера!"; return; }
+    joinRoom(room);
+};
+
+document.getElementById("refreshBtn").onclick = () => {
+    if(!WS_HOST) { document.getElementById("menuError").textContent = "Відкрий через node server.js"; return; }
+    if(ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ type: "get_rooms" }));
+    } else {
+        const tmpWs = new WebSocket(`ws://${WS_HOST}`);
+        tmpWs.onmessage = e => {
+            try { const m = JSON.parse(e.data); if(m.type==="room_list") renderRoomList(m.rooms); } catch{}
+            tmpWs.close();
+        };
+    }
+};
+
+document.getElementById("instBtn").onclick = () => alert(
+    "🟦 ONE BLOCK MODE\n\n"+
+    "• Клікай ЛКМ на блок щоб копати (тримай)\n"+
+    "• Блок відновлюється через 1.5 сек\n"+
+    "• Кожне копання — рандомний дроп!\n"+
+    "• З часом фази змінюються → кращі дропи\n"+
+    "• ПКМ — розмістити блок з інвентарю\n"+
+    "• ← → рух, ↑ стрибок, Shift — біг\n"+
+    "• Enter — чат\n"+
+    "• Впав у прірву — -20 HP і телепорт\n"+
+    "ФАЗИ: Початок → Камінь → Вугілля →\n"+
+    "Фіоніт → Пустеля → Рибніт → Океан →\n"+
+    "Нетер → Кінець 👑"
+);
+
+// ── Старт гри ──
+function startGame() {
+    document.getElementById("menu").style.display = "none";
+    loop();
+}
+
+// Підключаємось до WS при завантаженні щоб отримати список серверів
+window.addEventListener("load", () => {
+    if(!WS_HOST) return; // відкрито як файл — не підключаємось
+    const tmpWs = new WebSocket(`ws://${WS_HOST}`);
+    tmpWs.onmessage = e => {
+        try { const m = JSON.parse(e.data); if(m.type==="room_list") renderRoomList(m.rooms); } catch{}
+    };
+    tmpWs.onerror = () => {};
+});
+</script>
+<!-- CHEST UI -->
+<div id="chestUI" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:10000;align-items:center;justify-content:center;flex-direction:column;">
+  <div style="background:#2a2a2a;border:4px solid #8B4513;border-radius:12px;padding:20px;color:white;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h3 style="margin:0;font-size:20px;">🟫 Сундук</h3>
+      <button onclick="closeChestUI()" style="background:#8B0000;border:none;color:white;cursor:pointer;font-size:18px;padding:4px 12px;border-radius:4px;">ЗАКРИТИ</button>
+    </div>
+    <div id="chestGrid" style="display:grid;grid-template-columns:repeat(9,44px);gap:6px;margin-bottom:16px;padding:12px;background:#1a1a1a;border-radius:6px;"></div>
+    <div style="font-size:12px;color:#ccc;text-align:center;">ЛКМ = взяти | ПКМ = покласти</div>
+  </div>
+</div>
+</body>
+</html>
